@@ -14,7 +14,7 @@ interface ContentTypeEntriesProps {
 type View = 'list' | 'add' | 'edit' | 'details'
 
 function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
-  const { entries, updateEntries } = useApp()
+  const { entries } = useApp()
   const [currentView, setCurrentView] = useState<View>('list')
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null)
   const [viewingEntryId, setViewingEntryId] = useState<string | null>(null)
