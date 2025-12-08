@@ -4,6 +4,7 @@ import type { ContentType, Entry } from '../models'
 import EntryForm from './EntryForm'
 import EntryDetails from '../pages/EntryDetails'
 import UpdateViewsModal from './UpdateViewsModal'
+import ColumnConfigModal from './ColumnConfigModal'
 import styles from './ContentTypeEntries.module.css'
 
 interface ContentTypeEntriesProps {
@@ -21,11 +22,26 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [updateViewsEntryId, setUpdateViewsEntryId] = useState<string | null>(null)
+  const [showColumnConfig, setShowColumnConfig] = useState(false)
+
+  // Get visible columns from configuration, or use default behavior
+  const visibleColumns = useMemo(() => {
+    if (contentType.visibleColumns && contentType.visibleColumns.length > 0) {
+      // Filter to only include columns that still exist in fields
+      const existingFieldNames = new Set(contentType.fields.map(f => f.name))
+      return contentType.visibleColumns.filter(col => existingFieldNames.has(col))
+    }
+    // Default: show all fields
+    return contentType.fields.map(f => f.name)
+  }, [contentType.fields, contentType.visibleColumns])
+
+  const visibleFields = useMemo(() => {
+    return contentType.fields.filter(f => visibleColumns.includes(f.name))
+  }, [contentType.fields, visibleColumns])
 
   const hasTitle = contentType.fields.some((f) => f.name === 'title')
   const hasStatus = contentType.fields.some((f) => f.type === 'status' || f.name === 'status')
-  const hasPlatform = contentType.fields.some((f) => f.name === 'platform')
-  const hasViews = contentType.fields.some((f) => f.name.toLowerCase() === 'views' && f.type === 'number')
+  const hasViews = visibleFields.some((f) => f.name.toLowerCase() === 'views' && f.type === 'number')
 
   const statusOptions = useMemo(() => {
     if (!hasStatus) return []
@@ -120,7 +136,7 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
     )
   }
 
-  const columnCount = [hasTitle, hasStatus, hasPlatform, hasViews, true].filter(Boolean).length + (hasViews ? 1 : 0)
+  const columnCount = visibleFields.length + 1 + (hasViews ? 1 : 0) // +1 for Created, +1 for Actions if hasViews
 
   return (
     <div className={styles.container}>
@@ -132,9 +148,14 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
       </div>
 
       <div className={styles.toolbar}>
-        <button className={styles.addButton} onClick={() => setCurrentView('add')}>
-          + Add Entry
-        </button>
+        <div className={styles.leftActions}>
+          <button className={styles.addButton} onClick={() => setCurrentView('add')}>
+            + Add Entry
+          </button>
+          <button className={styles.configButton} onClick={() => setShowColumnConfig(true)}>
+            ⚙️ Configure Columns
+          </button>
+        </div>
         <div className={styles.filters}>
           {hasTitle && (
             <input
@@ -166,10 +187,11 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
         <table className={styles.table}>
           <thead>
             <tr>
-              {hasTitle && <th className={styles.th}>Title</th>}
-              {hasStatus && <th className={styles.th}>Status</th>}
-              {hasPlatform && <th className={styles.th}>Platform</th>}
-              {hasViews && <th className={styles.th}>Views</th>}
+              {visibleFields.map((field) => (
+                <th key={field.id} className={styles.th}>
+                  {field.label}
+                </th>
+              ))}
               <th className={styles.th}>Created</th>
               {hasViews && <th className={styles.th}>Actions</th>}
             </tr>
@@ -186,10 +208,11 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
             ) : (
               filteredEntries.map((entry) => (
                 <tr key={entry.id} className={styles.row} onClick={() => handleView(entry.id)}>
-                  {hasTitle && <td className={styles.td}>{getFieldValue(entry, 'title')}</td>}
-                  {hasStatus && <td className={styles.td}>{getFieldValue(entry, 'status')}</td>}
-                  {hasPlatform && <td className={styles.td}>{getFieldValue(entry, 'platform')}</td>}
-                  {hasViews && <td className={styles.td}>{getFieldValue(entry, 'views')}</td>}
+                  {visibleFields.map((field) => (
+                    <td key={field.id} className={styles.td}>
+                      {getFieldValue(entry, field.name)}
+                    </td>
+                  ))}
                   <td className={styles.td}>{formatDate(entry.createdAt)}</td>
                   {hasViews && (
                     <td className={styles.td} onClick={(e) => e.stopPropagation()}>
@@ -214,6 +237,13 @@ function ContentTypeEntries({ contentType, onBack }: ContentTypeEntriesProps) {
           entryId={updateViewsEntryId}
           onClose={() => setUpdateViewsEntryId(null)}
           onUpdated={handleViewsUpdated}
+        />
+      )}
+
+      {showColumnConfig && (
+        <ColumnConfigModal
+          contentType={contentType}
+          onClose={() => setShowColumnConfig(false)}
         />
       )}
     </div>

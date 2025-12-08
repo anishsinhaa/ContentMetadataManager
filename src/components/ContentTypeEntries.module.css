@@ -41,6 +41,13 @@
   flex-wrap: wrap;
 }
 
+.leftActions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .addButton {
   padding: 0.75rem 1.5rem;
   background-color: var(--button-primary);
@@ -54,6 +61,23 @@
 
 .addButton:hover {
   background-color: var(--button-primary-hover);
+}
+
+.configButton {
+  padding: 0.75rem 1.25rem;
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+
+.configButton:hover {
+  background-color: #5a6268;
+  box-shadow: 0 2px 8px rgba(108, 117, 125, 0.3);
 }
 
 .filters {

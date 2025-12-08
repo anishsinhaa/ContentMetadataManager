@@ -22,6 +22,7 @@ export interface ContentType {
   name: string
   description?: string
   fields: FieldDefinition[]
+  visibleColumns?: string[] // Field names to show in table view
 }
 
 export interface Entry {
