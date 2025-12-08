@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useApp } from '../contexts/AppContext'
 import type { ContentType } from '../models'
 import styles from './ColumnConfigModal.module.css'
