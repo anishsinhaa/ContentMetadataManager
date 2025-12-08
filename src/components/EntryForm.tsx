@@ -23,7 +23,10 @@ function EntryForm({ contentType, entryId, onBack }: EntryFormProps) {
     } else {
       const initialValues: Record<string, any> = {}
       contentType.fields.forEach((field) => {
-        if (field.type === 'checkbox') {
+        // Use default value if provided, otherwise use type-specific defaults
+        if (field.defaultValue !== undefined && field.defaultValue !== null) {
+          initialValues[field.name] = field.defaultValue
+        } else if (field.type === 'checkbox') {
           initialValues[field.name] = false
         } else if (field.type === 'tags') {
           initialValues[field.name] = []

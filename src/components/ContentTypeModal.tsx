@@ -293,6 +293,87 @@ function FieldEditor({ field, onUpdate, onRemove }: FieldEditorProps) {
           </div>
         </div>
       )}
+      <div className={styles.fieldEditorRow}>
+        <div className={styles.fieldEditorFieldFull}>
+          <label className={styles.fieldEditorLabel}>
+            Default Value (optional)
+          </label>
+          {field.type === 'checkbox' ? (
+            <select
+              value={field.defaultValue === true ? 'true' : field.defaultValue === false ? 'false' : ''}
+              onChange={(e) => {
+                const value = e.target.value
+                if (value === 'true') {
+                  onUpdate({ defaultValue: true })
+                } else if (value === 'false') {
+                  onUpdate({ defaultValue: false })
+                } else {
+                  onUpdate({ defaultValue: undefined })
+                }
+              }}
+              className={styles.fieldEditorSelect}
+            >
+              <option value="">No default</option>
+              <option value="true">Checked (true)</option>
+              <option value="false">Unchecked (false)</option>
+            </select>
+          ) : field.type === 'number' ? (
+            <input
+              type="number"
+              value={field.defaultValue !== undefined && field.defaultValue !== null ? field.defaultValue : ''}
+              onChange={(e) => {
+                const value = e.target.value
+                onUpdate({ defaultValue: value === '' ? undefined : parseFloat(value) || 0 })
+              }}
+              className={styles.fieldEditorInput}
+              placeholder="e.g., 0, 100, -5"
+            />
+          ) : field.type === 'tags' ? (
+            <input
+              type="text"
+              value={Array.isArray(field.defaultValue) ? field.defaultValue.join(', ') : (field.defaultValue || '')}
+              onChange={(e) => {
+                const value = e.target.value.trim()
+                if (value === '') {
+                  onUpdate({ defaultValue: undefined })
+                } else {
+                  const tags = value.split(',').map(t => t.trim()).filter(t => t.length > 0)
+                  onUpdate({ defaultValue: tags })
+                }
+              }}
+              className={styles.fieldEditorInput}
+              placeholder="tag1, tag2, tag3"
+            />
+          ) : field.type === 'select' || field.type === 'status' ? (
+            <select
+              value={field.defaultValue || ''}
+              onChange={(e) => {
+                const value = e.target.value
+                onUpdate({ defaultValue: value === '' ? undefined : value })
+              }}
+              className={styles.fieldEditorSelect}
+            >
+              <option value="">No default</option>
+              {(field.options || []).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={field.defaultValue !== undefined && field.defaultValue !== null ? field.defaultValue : ''}
+              onChange={(e) => {
+                const value = e.target.value
+                onUpdate({ defaultValue: value === '' ? undefined : value })
+              }}
+              className={styles.fieldEditorInput}
+              placeholder="Enter default value"
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }

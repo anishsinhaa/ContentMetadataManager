@@ -15,6 +15,7 @@ export interface FieldDefinition {
   type: FieldType
   options?: string[]
   required?: boolean
+  defaultValue?: any // Optional default value for the field
 }
 
 export interface ContentType {
