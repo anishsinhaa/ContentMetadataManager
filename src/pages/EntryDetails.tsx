@@ -67,55 +67,61 @@ function EntryDetails({ entryId, onBack, onEdit }: EntryDetailsProps) {
     }
   }
 
-  const handleCopyTitle = () => {
-    const title = getFieldValue('title')
-    if (title) {
-      copyToClipboard(title.toString())
-    }
-  }
+  // Get copyable fields from configuration, or use default (backward compatible)
+  const copyableFields = contentType.copyableFields && contentType.copyableFields.length > 0
+    ? contentType.copyableFields.filter(fieldName => 
+        contentType.fields.some(f => f.name === fieldName)
+      )
+    : ['title', 'description', 'tags', 'hashtags'].filter(fieldName =>
+        contentType.fields.some(f => f.name === fieldName)
+      )
 
-  const handleCopyDescription = () => {
-    const description = getFieldValue('description')
-    if (description) {
-      copyToClipboard(description.toString())
-    }
-  }
-
-  const handleCopyTags = () => {
-    const tags = getFieldValue('tags') || getFieldValue('hashtags')
-    if (tags) {
-      const tagsString = Array.isArray(tags) ? tags.join(', ') : tags.toString()
-      copyToClipboard(tagsString)
+  const handleCopyField = (fieldName: string) => {
+    const value = getFieldValue(fieldName)
+    if (value !== null && value !== undefined && value !== '') {
+      const field = contentType.fields.find(f => f.name === fieldName)
+      const fieldType = field?.type || 'text'
+      
+      let textToCopy: string
+      if (Array.isArray(value)) {
+        textToCopy = value.join(', ')
+      } else if (fieldType === 'checkbox') {
+        textToCopy = value ? 'Yes' : 'No'
+      } else {
+        textToCopy = value.toString()
+      }
+      copyToClipboard(textToCopy)
     }
   }
 
   const handleCopyUploadPackage = () => {
-    const title = getFieldValue('title')
-    const description = getFieldValue('description')
-    const tags = getFieldValue('tags') || getFieldValue('hashtags')
-
     const parts: string[] = []
 
-    if (title) {
-      parts.push(`Title: ${title.toString()}`)
-    }
-    if (description) {
-      parts.push(`\nDescription:\n${description.toString()}`)
-    }
-    if (tags) {
-      const tagsString = Array.isArray(tags) ? tags.join(', ') : tags.toString()
-      parts.push(`\nTags: ${tagsString}`)
-    }
+    copyableFields.forEach(fieldName => {
+      const value = getFieldValue(fieldName)
+      if (value !== null && value !== undefined && value !== '') {
+        const field = contentType.fields.find(f => f.name === fieldName)
+        const fieldLabel = field?.label || fieldName
+        
+        let formattedValue: string
+        if (Array.isArray(value)) {
+          formattedValue = value.join(', ')
+        } else if (field?.type === 'checkbox') {
+          formattedValue = value ? 'Yes' : 'No'
+        } else {
+          formattedValue = value.toString()
+        }
+
+        parts.push(`${fieldLabel}: ${formattedValue}`)
+      }
+    })
 
     if (parts.length > 0) {
-      copyToClipboard(parts.join('\n'))
+      copyToClipboard(parts.join('\n\n'))
     }
   }
 
-  const hasTitle = contentType.fields.some((f) => f.name === 'title')
-  const hasDescription = contentType.fields.some((f) => f.name === 'description')
-  const hasTags = contentType.fields.some((f) => f.name === 'tags' || f.name === 'hashtags')
-  const hasCopyableFields = hasTitle || hasDescription || hasTags
+  const hasCopyableFields = copyableFields.length > 0
 
   return (
     <div className={styles.container}>
@@ -137,22 +143,29 @@ function EntryDetails({ entryId, onBack, onEdit }: EntryDetailsProps) {
         <h2 className={styles.title}>{getFieldValue('title') || 'Entry Details'}</h2>
         {hasCopyableFields && (
           <div className={styles.copyButtons}>
-            {hasTitle && getFieldValue('title') && (
-              <button className={styles.copyButton} onClick={handleCopyTitle}>
-                Copy Title
-              </button>
-            )}
-            {hasDescription && getFieldValue('description') && (
-              <button className={styles.copyButton} onClick={handleCopyDescription}>
-                Copy Description
-              </button>
-            )}
-            {hasTags && (getFieldValue('tags') || getFieldValue('hashtags')) && (
-              <button className={styles.copyButton} onClick={handleCopyTags}>
-                Copy Tags
-              </button>
-            )}
-            {(getFieldValue('title') || getFieldValue('description') || getFieldValue('tags') || getFieldValue('hashtags')) && (
+            {copyableFields.map((fieldName) => {
+              const value = getFieldValue(fieldName)
+              const field = contentType.fields.find(f => f.name === fieldName)
+              const fieldLabel = field?.label || fieldName
+              
+              if (value === null || value === undefined || value === '') {
+                return null
+              }
+
+              return (
+                <button
+                  key={fieldName}
+                  className={styles.copyButton}
+                  onClick={() => handleCopyField(fieldName)}
+                >
+                  Copy {fieldLabel}
+                </button>
+              )
+            })}
+            {copyableFields.some(fieldName => {
+              const value = getFieldValue(fieldName)
+              return value !== null && value !== undefined && value !== ''
+            }) && (
               <button className={styles.copyPackageButton} onClick={handleCopyUploadPackage}>
                 Copy Upload Package
               </button>

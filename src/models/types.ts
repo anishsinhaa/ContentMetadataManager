@@ -23,6 +23,7 @@ export interface ContentType {
   description?: string
   fields: FieldDefinition[]
   visibleColumns?: string[] // Field names to show in table view
+  copyableFields?: string[] // Field names that should have copy buttons in entry details
 }
 
 export interface Entry {
